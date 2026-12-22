@@ -1,0 +1,8 @@
+{
+  "appId": "com.frantpe.wallet",
+  "appName": "Frantpe Wallet",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
