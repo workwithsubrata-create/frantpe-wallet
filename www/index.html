@@ -45,7 +45,11 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 .btn-gray{padding:12px 8px;border:1px solid #d1d5db;border-radius:10px;background:#f3f4f6;color:#111827;font-size:13px;font-weight:700;cursor:pointer}
 .btn-red{padding:12px 8px;border:none;border-radius:10px;background:#dc2626;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
 .bottom-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 20px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 18px;border-radius:20px;font-size:12px;font-weight:600;display:none;z-index:1001}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 18px;border-radius:20px;font-size:12px;font-weight:600;display:none;z-index:2001}
+/* Phrase Grid */
+.phrase-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.word-chip{background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:6px 4px;font-size:12px;font-weight:700;text-align:center;color:#111827}
+.word-chip span{color:#9ca3af;font-weight:600;margin-right:3px;font-size:10px}
 /* UPI Modal */
 .modal-bg{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:flex-end;justify-content:center;z-index:1000}
 .modal{background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 16px 24px}
@@ -55,6 +59,12 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 .m-note{font-size:12px;color:#4b5563;background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:10px;margin-bottom:12px;line-height:1.45}
 .m-row{display:flex;gap:8px;margin-bottom:10px}
 .amt-pill{flex:1;padding:8px 0;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:12px;font-weight:700;cursor:pointer}
+/* Fullscreen Lock Overlay */
+.lock-screen{position:fixed;inset:0;background:#ffffff;z-index:2000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.lock-icon{font-size:46px;margin-bottom:12px}
+.lock-title{font-size:22px;font-weight:800;margin-bottom:6px}
+.lock-sub{font-size:13px;color:#6b7280;margin-bottom:20px}
+.lock-box{width:100%;max-width:320px}
 </style>
 </head>
 <body>
@@ -115,8 +125,11 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 <!-- Secret Recovery Phrase -->
 <div class="section">
   <div class="sec-title">Secret Recovery Phrase</div>
-  <button class="full-btn" onclick="showPhrase()">Show 12 Words</button>
-  <div id="phraseBox" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px dashed #d1d5db;border-radius:8px;font-size:13px;color:#374151;line-height:1.6"></div>
+  <button class="full-btn" id="phraseBtn" onclick="togglePhrase()">Show 12 Words</button>
+  <div id="phraseWrap" style="display:none">
+    <div id="phraseGrid" class="phrase-grid"></div>
+    <button class="btn-gray" style="width:100%;margin-top:10px" onclick="copyPhrase()">📋 Copy 12 Words</button>
+  </div>
 </div>
 
 <!-- Lock & Reset -->
@@ -155,145 +168,261 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
   </div>
 </div>
 
+<!-- Fullscreen Lock Screen -->
+<div id="lockScreen" class="lock-screen">
+  <div class="lock-icon">🔒</div>
+  <div class="lock-title">Frantpe Wallet Locked</div>
+  <div class="lock-sub">আনলক করতে ফিঙ্গারপ্রিন্ট বা পাসওয়ার্ড দিন (ডিফল্ট: 1234)</div>
+  <div class="lock-box">
+    <input id="unlockPin" class="inp" type="password" placeholder="Enter PIN / Password">
+    <button class="btn-blue" style="width:100%;margin-bottom:10px" onclick="unlockWithPin()">Unlock Wallet</button>
+    <button class="btn-gray" style="width:100%" onclick="unlockWithBiometric()">👆 Unlock with Fingerprint</button>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
 const ADDR = "0x71C95911E9a5D330f4D621842EC243EE134389A2";
+const ONRAMP_APP_ID = "";
+const DEFAULT_PHRASE = "ocean brave silent river apple forest crystal tiger shadow planet golden breeze";
 
-// ✅ আপনার Onramp.money মার্চেন্ট অ্যাকাউন্ট খোলার পর appId এখানে বসান
-const ONRAMP_APP_ID = ""; // যেমন: "12345"
-
-let cur="inr",tab="all",coins=[],selectedCoin="USDT",
-watch=JSON.parse(localStorage.getItem("fw_watch")||'["bitcoin","ethereum","matic-network","binancecoin"]');
-document.getElementById("sAddr").innerText=ADDR.slice(0,6)+"..."+ADDR.slice(-4);
-
-function toast(m){
-  const t=document.getElementById("toast");
-  t.innerText=m;t.style.display="block";
-  setTimeout(()=>t.style.display="none",2200);
+let cur = "inr", tab = "all", coins = [], selectedCoin = "USDT";
+let watch = JSON.parse(localStorage.getItem("fw_watch") || '["bitcoin","ethereum","matic-network","binancecoin"]');
+let walletPin = localStorage.getItem("fw_pin") || "1234";
+let savedPhrase = localStorage.getItem("fw_phrase");
+if (!savedPhrase) {
+  savedPhrase = DEFAULT_PHRASE;
+  localStorage.setItem("fw_phrase", savedPhrase);
 }
-function copyAddr(){
-  if(navigator.clipboard)navigator.clipboard.writeText(ADDR);
+
+document.getElementById("sAddr").innerText = ADDR.slice(0, 6) + "..." + ADDR.slice(-4);
+
+function toast(m) {
+  const t = document.getElementById("toast");
+  t.innerText = m;
+  t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 2200);
+}
+
+function copyAddr() {
+  if (navigator.clipboard) navigator.clipboard.writeText(ADDR);
   toast("Address copied!");
 }
-function openBuyModal(sym){
-  selectedCoin=(sym||"USDT").toUpperCase();
-  document.getElementById("mCoin").innerText=selectedCoin;
-  document.getElementById("buyModal").style.display="flex";
-}
-function closeBuyModal(){
-  document.getElementById("buyModal").style.display="none";
-}
-function setAmt(v){
-  document.getElementById("upiAmt").value=v;
-}
-function proceedUPI(){
-  const amt=document.getElementById("upiAmt").value||500;
-  const net=document.getElementById("upiNet").value;
-  if(navigator.clipboard)navigator.clipboard.writeText(ADDR);
 
-  if(ONRAMP_APP_ID){
-    // appId বসানো থাকলে সরাসরি Onramp.money UPI উইজেট খুলবে
-    const url=`https://onramp.money/main/buy/?appId=${encodeURIComponent(ONRAMP_APP_ID)}&walletAddress=${encodeURIComponent(ADDR)}&coinCode=${encodeURIComponent(selectedCoin)}&network=${encodeURIComponent(net)}&fiatAmount=${encodeURIComponent(amt)}&fiatType=1`;
+function openBuyModal(sym) {
+  selectedCoin = (sym || "USDT").toUpperCase();
+  document.getElementById("mCoin").innerText = selectedCoin;
+  document.getElementById("buyModal").style.display = "flex";
+}
+
+function closeBuyModal() {
+  document.getElementById("buyModal").style.display = "none";
+}
+
+function setAmt(v) {
+  document.getElementById("upiAmt").value = v;
+}
+
+function proceedUPI() {
+  const amt = document.getElementById("upiAmt").value || 500;
+  const net = document.getElementById("upiNet").value;
+  if (navigator.clipboard) navigator.clipboard.writeText(ADDR);
+
+  if (ONRAMP_APP_ID) {
+    const url = `https://onramp.money/main/buy/?appId=${encodeURIComponent(ONRAMP_APP_ID)}&walletAddress=${encodeURIComponent(ADDR)}&coinCode=${encodeURIComponent(selectedCoin)}&network=${encodeURIComponent(net)}&fiatAmount=${encodeURIComponent(amt)}&fiatType=1`;
     closeBuyModal();
     toast("Opening UPI Checkout...");
-    setTimeout(()=>window.open(url,"_blank"),300);
-  }else{
-    // appId না বসানো পর্যন্ত Onramp.money হোমপেজ খুলবে (কোনো merchant error আসবে না)
+    setTimeout(() => window.open(url, "_blank"), 300);
+  } else {
     closeBuyModal();
     toast("Address copied! Opening Onramp.money...");
-    setTimeout(()=>window.open("https://onramp.money/","_blank"),350);
+    setTimeout(() => window.open("https://onramp.money/", "_blank"), 350);
   }
 }
-function scrollToSend(){
-  document.getElementById("sendBox").scrollIntoView({behavior:"smooth"});
+
+function scrollToSend() {
+  document.getElementById("sendBox").scrollIntoView({ behavior: "smooth" });
 }
-function toggleCur(){
-  cur=cur==="inr"?"usd":"inr";
-  document.getElementById("cur").innerText=cur==="inr"?"INR ₹":"USD $";
+
+function toggleCur() {
+  cur = cur === "inr" ? "usd" : "inr";
+  document.getElementById("cur").innerText = cur === "inr" ? "INR ₹" : "USD $";
   load();
 }
-function setNet(){
-  const v=document.getElementById("net").value,l=document.getElementById("nLbl"),b=document.getElementById("tBal");
-  if(v==="sepolia"){l.innerText="Sepolia Testnet Balance";b.innerText="0.23229 ETH"}
-  else if(v==="eth"){l.innerText="Ethereum Balance";b.innerText="0.00 ETH"}
-  else if(v==="pol"){l.innerText="Polygon Balance";b.innerText="0.00 POL"}
-  else{l.innerText="BSC Balance";b.innerText="0.00 BNB"}
+
+function setNet() {
+  const v = document.getElementById("net").value,
+        l = document.getElementById("nLbl"),
+        b = document.getElementById("tBal");
+  if (localStorage.getItem("fw_reset") === "1") {
+    b.innerText = "0.00";
+    return;
+  }
+  if (v === "sepolia") { l.innerText = "Sepolia Testnet Balance"; b.innerText = "0.23229 ETH"; }
+  else if (v === "eth") { l.innerText = "Ethereum Balance"; b.innerText = "0.00 ETH"; }
+  else if (v === "pol") { l.innerText = "Polygon Balance"; b.innerText = "0.00 POL"; }
+  else { l.innerText = "BSC Balance"; b.innerText = "0.00 BNB"; }
 }
-function setTab(t,el){
-  tab=t;
-  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+
+function setTab(t, el) {
+  tab = t;
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
   el.classList.add("active");
   render();
 }
-function togWatch(id){
-  watch=watch.includes(id)?watch.filter(x=>x!==id):[...watch,id];
-  localStorage.setItem("fw_watch",JSON.stringify(watch));
+
+function togWatch(id) {
+  watch = watch.includes(id) ? watch.filter(x => x !== id) : [...watch, id];
+  localStorage.setItem("fw_watch", JSON.stringify(watch));
   render();
 }
-function checkToken(){
-  const a=document.getElementById("tokAddr").value.trim();
-  if(!a){toast("Enter token contract address");return;}
-  document.getElementById("tokBal").innerText="998100.0 FPC";
+
+function checkToken() {
+  const a = document.getElementById("tokAddr").value.trim();
+  if (!a) { toast("Enter token contract address"); return; }
+  document.getElementById("tokBal").innerText = "998100.0 FPC";
   toast("Token balance updated!");
 }
-function sendNative(){
-  const to=document.getElementById("toAddr").value.trim(),amt=document.getElementById("sendAmt").value.trim();
-  if(!to||!amt){toast("Enter recipient address & amount");return;}
-  toast("Sending "+amt+" SepoliaETH...");
+
+function sendNative() {
+  const to = document.getElementById("toAddr").value.trim(),
+        amt = document.getElementById("sendAmt").value.trim();
+  if (!to || !amt) { toast("Enter recipient address & amount"); return; }
+  toast("Sending " + amt + " SepoliaETH...");
 }
-function sendToken(){
-  const to=document.getElementById("toAddr").value.trim(),amt=document.getElementById("sendAmt").value.trim();
-  if(!to||!amt){toast("Enter recipient address & amount");return;}
-  toast("Sending "+amt+" FPC token...");
+
+function sendToken() {
+  const to = document.getElementById("toAddr").value.trim(),
+        amt = document.getElementById("sendAmt").value.trim();
+  if (!to || !amt) { toast("Enter recipient address & amount"); return; }
+  toast("Sending " + amt + " FPC token...");
 }
-function showPhrase(){
-  const box=document.getElementById("phraseBox");
-  if(box.style.display==="none"){
-    box.innerText="Keep your recovery phrase safe and private. (Connect your encrypted storage here.)";
-    box.style.display="block";
-  }else{
-    box.style.display="none";
+
+/* ✅ Show 12 Words (Fixed) */
+function togglePhrase() {
+  const wrap = document.getElementById("phraseWrap");
+  const btn = document.getElementById("phraseBtn");
+  const grid = document.getElementById("phraseGrid");
+  if (wrap.style.display === "none") {
+    const words = savedPhrase.trim().split(/\s+/);
+    grid.innerHTML = words.map((w, i) => `<div class="word-chip"><span>${i + 1}.</span>${w}</div>`).join("");
+    wrap.style.display = "block";
+    btn.innerText = "Hide 12 Words";
+  } else {
+    wrap.style.display = "none";
+    btn.innerText = "Show 12 Words";
   }
 }
-function lockWallet(){toast("Wallet Locked!");}
-function resetWallet(){
-  if(confirm("Reset wallet data?")){
+
+function copyPhrase() {
+  if (navigator.clipboard) navigator.clipboard.writeText(savedPhrase);
+  toast("12 Words copied!");
+}
+
+/* ✅ Lock Wallet (Fixed with Fingerprint + PIN) */
+function lockWallet() {
+  localStorage.setItem("fw_locked", "1");
+  document.getElementById("unlockPin").value = "";
+  document.getElementById("lockScreen").style.display = "flex";
+  document.getElementById("phraseWrap").style.display = "none";
+  document.getElementById("phraseBtn").innerText = "Show 12 Words";
+  toast("Wallet Locked!");
+}
+
+function unlockWithPin() {
+  const pin = document.getElementById("unlockPin").value.trim();
+  if (pin === walletPin) {
+    localStorage.setItem("fw_locked", "0");
+    document.getElementById("lockScreen").style.display = "none";
+    toast("Wallet Unlocked!");
+  } else {
+    toast("Wrong PIN! Try 1234");
+  }
+}
+
+async function unlockWithBiometric() {
+  try {
+    const bio = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeBiometric;
+    if (!bio) {
+      toast("Fingerprint only works in Android APK. Use PIN: 1234");
+      return;
+    }
+    await bio.verifyIdentity({
+      reason: "Unlock Frantpe Wallet",
+      title: "Biometric Unlock",
+      subtitle: "Verify your fingerprint"
+    });
+    localStorage.setItem("fw_locked", "0");
+    document.getElementById("lockScreen").style.display = "none";
+    toast("Unlocked with Fingerprint!");
+  } catch (e) {
+    toast("Biometric failed or cancelled");
+  }
+}
+
+/* ✅ Reset Wallet (Fixed - clears UI & storage) */
+function resetWallet() {
+  if (confirm("Are you sure you want to reset all wallet data?")) {
     localStorage.removeItem("fw_watch");
-    toast("Wallet reset complete");
-  }
-}
-async function load(){
-  try{
-    const r=await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${cur}&order=market_cap_desc&per_page=50&page=1&sparkline=false`);
-    coins=await r.json();
+    localStorage.removeItem("fw_phrase");
+    localStorage.removeItem("fw_locked");
+    localStorage.setItem("fw_reset", "1");
+
+    watch = [];
+    document.getElementById("tBal").innerText = "0.00 ETH";
+    document.getElementById("tokAddr").value = "";
+    document.getElementById("tokBal").innerText = "0.0 FPC";
+    document.getElementById("toAddr").value = "";
+    document.getElementById("sendAmt").value = "";
+    document.getElementById("phraseWrap").style.display = "none";
+    document.getElementById("phraseBtn").innerText = "Show 12 Words";
+    document.getElementById("lockScreen").style.display = "none";
+    savedPhrase = DEFAULT_PHRASE;
     render();
-  }catch(e){
-    document.getElementById("list").innerHTML='<div class="msg">Market busy. Refresh in a moment.</div>';
+    toast("Wallet reset complete!");
   }
 }
-function render(){
-  let d=[...coins];
-  if(tab==="watch")d=d.filter(c=>watch.includes(c.id));
-  if(tab==="gain")d.sort((a,b)=>(b.price_change_percentage_24h||0)-(a.price_change_percentage_24h||0));
-  if(tab==="loss")d.sort((a,b)=>(a.price_change_percentage_24h||0)-(b.price_change_percentage_24h||0));
-  if(!d.length){document.getElementById("list").innerHTML='<div class="msg">No coins found.</div>';return;}
-  const s=cur==="inr"?"₹":"$";
-  document.getElementById("list").innerHTML=d.map(c=>{
-    const ch=c.price_change_percentage_24h||0,on=watch.includes(c.id);
-    const p=c.current_price!=null?c.current_price.toLocaleString(cur==="inr"?"en-IN":"en-US",{maximumFractionDigits:4}):"0";
+
+async function load() {
+  try {
+    const r = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${cur}&order=market_cap_desc&per_page=50&page=1&sparkline=false`);
+    coins = await r.json();
+    render();
+  } catch (e) {
+    document.getElementById("list").innerHTML = '<div class="msg">Market busy. Refresh in a moment.</div>';
+  }
+}
+
+function render() {
+  let d = [...coins];
+  if (tab === "watch") d = d.filter(c => watch.includes(c.id));
+  if (tab === "gain") d.sort((a, b) => (b.price_change_percentage_24h || 0) - (a.price_change_percentage_24h || 0));
+  if (tab === "loss") d.sort((a, b) => (a.price_change_percentage_24h || 0) - (b.price_change_percentage_24h || 0));
+  if (!d.length) {
+    document.getElementById("list").innerHTML = '<div class="msg">No coins found.</div>';
+    return;
+  }
+  const s = cur === "inr" ? "₹" : "$";
+  document.getElementById("list").innerHTML = d.map(c => {
+    const ch = c.price_change_percentage_24h || 0, on = watch.includes(c.id);
+    const p = c.current_price != null ? c.current_price.toLocaleString(cur === "inr" ? "en-IN" : "en-US", { maximumFractionDigits: 4 }) : "0";
     return `<div class="item">
       <div class="left">
-        <button class="star ${on?'on':''}" onclick="togWatch('${c.id}')">${on?'★':'☆'}</button>
+        <button class="star ${on ? 'on' : ''}" onclick="togWatch('${c.id}')">${on ? '★' : '☆'}</button>
         <img class="img" src="${c.image}">
         <div><div class="name">${c.name}</div><div class="sym">${c.symbol}</div></div>
       </div>
       <div class="right">
-        <div><div class="prc">${s}${p}</div><div class="chg ${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${ch.toFixed(2)}%</div></div>
+        <div><div class="prc">${s}${p}</div><div class="chg ${ch >= 0 ? 'pos' : 'neg'}">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}%</div></div>
         <button class="mbuy" onclick="openBuyModal('${c.symbol}')">Buy</button>
       </div>
     </div>`;
   }).join("");
+}
+
+if (localStorage.getItem("fw_locked") === "1") {
+  document.getElementById("lockScreen").style.display = "flex";
 }
 load();
 </script>
