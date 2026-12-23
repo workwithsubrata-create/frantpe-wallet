@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Frantpe Wallet</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.2/ethers.umd.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 body{background:#fff;color:#111827;width:100%;min-height:100vh;overflow-x:hidden;padding-bottom:40px}
@@ -15,7 +16,7 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 .cur-btn{border:1px solid #2563eb;background:#eff6ff;color:#2563eb;cursor:pointer}
 .bal-box{padding:20px 14px 14px;text-align:center}
 .lbl{font-size:13px;color:#6b7280;margin-bottom:4px}
-.bal{font-size:32px;font-weight:800;margin-bottom:10px}
+.bal{font-size:30px;font-weight:800;margin-bottom:10px;word-break:break-word}
 .addr{display:inline-flex;gap:6px;background:#f3f4f6;color:#374151;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer}
 .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 14px 16px;border-bottom:8px solid #f4f6f8}
 .btn{padding:12px 6px;border:none;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer}
@@ -23,7 +24,7 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;border-bottom:1px solid #f0f2f5;scrollbar-width:none}
 .tab{padding:7px 14px;border:none;border-radius:20px;background:#f3f4f6;color:#4b5563;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 .tab.active{background:#111827;color:#fff}
-.list{padding:0 14px;max-height:360px;overflow-y:auto;border-bottom:8px solid #f4f6f8}
+.list{padding:0 14px;max-height:340px;overflow-y:auto;border-bottom:8px solid #f4f6f8}
 .item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #f3f4f6}
 .left,.right{display:flex;align-items:center;gap:10px}.right{text-align:right}
 .img{width:32px;height:32px;border-radius:50%;background:#f3f4f6}
@@ -38,19 +39,18 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 .inp{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:#111827;font-size:13px;margin-bottom:10px;outline:none}
 .inp:focus{border-color:#2563eb}
 .full-btn{width:100%;padding:12px;border:none;border-radius:10px;background:#1f2937;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
-.tok-bal{text-align:center;font-size:22px;font-weight:800;color:#2563eb;margin-top:12px}
+.tok-bal{text-align:center;font-size:20px;font-weight:800;color:#2563eb;margin-top:12px;word-break:break-word}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn-blue{padding:12px 8px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
 .btn-green{padding:12px 8px;border:none;border-radius:10px;background:#10b981;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
 .btn-gray{padding:12px 8px;border:1px solid #d1d5db;border-radius:10px;background:#f3f4f6;color:#111827;font-size:13px;font-weight:700;cursor:pointer}
 .btn-red{padding:12px 8px;border:none;border-radius:10px;background:#dc2626;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
 .bottom-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 20px}
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 18px;border-radius:20px;font-size:12px;font-weight:600;display:none;z-index:2001}
-/* Phrase Grid */
+.tx-status{margin-top:10px;padding:9px;border-radius:8px;font-size:12px;background:#eff6ff;color:#1e40af;display:none;word-break:break-all;line-height:1.45}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 18px;border-radius:20px;font-size:12px;font-weight:600;display:none;z-index:3001}
 .phrase-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .word-chip{background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:6px 4px;font-size:12px;font-weight:700;text-align:center;color:#111827}
 .word-chip span{color:#9ca3af;font-weight:600;margin-right:3px;font-size:10px}
-/* UPI Modal */
 .modal-bg{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:flex-end;justify-content:center;z-index:1000}
 .modal{background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 16px 24px}
 .m-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
@@ -59,12 +59,11 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 .m-note{font-size:12px;color:#4b5563;background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:10px;margin-bottom:12px;line-height:1.45}
 .m-row{display:flex;gap:8px;margin-bottom:10px}
 .amt-pill{flex:1;padding:8px 0;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:12px;font-weight:700;cursor:pointer}
-/* Fullscreen Lock Overlay */
-.lock-screen{position:fixed;inset:0;background:#ffffff;z-index:2000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
-.lock-icon{font-size:46px;margin-bottom:12px}
-.lock-title{font-size:22px;font-weight:800;margin-bottom:6px}
-.lock-sub{font-size:13px;color:#6b7280;margin-bottom:20px}
-.lock-box{width:100%;max-width:320px}
+.overlay-screen{position:fixed;inset:0;background:#ffffff;z-index:2000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center}
+.ov-icon{font-size:46px;margin-bottom:12px}
+.ov-title{font-size:22px;font-weight:800;margin-bottom:6px}
+.ov-sub{font-size:13px;color:#6b7280;margin-bottom:20px;line-height:1.45}
+.ov-box{width:100%;max-width:340px}
 </style>
 </head>
 <body>
@@ -74,8 +73,8 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
   <div class="ctrl">
     <select id="net" onchange="setNet()">
       <option value="sepolia">Sepolia Testnet</option>
-      <option value="eth">Ethereum</option>
       <option value="pol">Polygon</option>
+      <option value="eth">Ethereum</option>
       <option value="bsc">BNB Smart Chain</option>
     </select>
     <button id="cur" class="cur-btn" onclick="toggleCur()">INR ₹</button>
@@ -84,8 +83,8 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 
 <div class="bal-box">
   <div class="lbl" id="nLbl">Sepolia Testnet Balance</div>
-  <div class="bal" id="tBal">0.23229 ETH</div>
-  <div class="addr" onclick="copyAddr()"><span id="sAddr"></span> 📋 Copy</div>
+  <div class="bal" id="tBal">Loading...</div>
+  <div class="addr" onclick="copyAddr()"><span id="sAddr">0x...</span> 📋 Copy</div>
 </div>
 
 <div class="acts">
@@ -105,31 +104,35 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 
 <!-- Custom ERC-20 Token -->
 <div class="section">
-  <div class="sec-title">Custom ERC-20 Token (e.g. FPC)</div>
-  <input id="tokAddr" class="inp" type="text" value="0xa054e019661C8e92aD45720e31406" placeholder="Token Contract Address (0x...)">
+  <div class="sec-title">Custom ERC-20 Token (e.g. FPC / USDT)</div>
+  <input id="tokAddr" class="inp" type="text" placeholder="Token Contract Address (0x...)">
   <button class="full-btn" onclick="checkToken()">Check Token Balance</button>
-  <div id="tokBal" class="tok-bal">998100.0 FPC</div>
+  <div id="tokBal" class="tok-bal">0.0 TOKEN</div>
 </div>
 
 <!-- Send Crypto / Token -->
 <div class="section" id="sendBox">
   <div class="sec-title">Send Crypto / Token</div>
-  <input id="toAddr" class="inp" type="text" placeholder="Recipient Address (0x...)">
-  <input id="sendAmt" class="inp" type="number" step="any" placeholder="Amount (e.g. 10 or 0.001)">
+  <input id="toAddr" class="inp" type="text" placeholder="Recipient Address (CoinDCX / Wallet 0x...)">
+  <input id="sendAmt" class="inp" type="number" step="any" placeholder="Amount (e.g. 10 or 0.01)">
   <div class="grid2">
-    <button class="btn-blue" onclick="sendNative()">Send SepoliaETH</button>
+    <button class="btn-blue" id="sendNativeBtn" onclick="sendNative()">Send ETH</button>
     <button class="btn-green" onclick="sendToken()">Send Token</button>
   </div>
+  <div id="txStatus" class="tx-status"></div>
 </div>
 
-<!-- Secret Recovery Phrase -->
+<!-- Secret Recovery Phrase / Import Wallet / Change PIN -->
 <div class="section">
-  <div class="sec-title">Secret Recovery Phrase</div>
+  <div class="sec-title">Secret Recovery Phrase & Security</div>
   <button class="full-btn" id="phraseBtn" onclick="togglePhrase()">Show 12 Words</button>
   <div id="phraseWrap" style="display:none">
     <div id="phraseGrid" class="phrase-grid"></div>
     <button class="btn-gray" style="width:100%;margin-top:10px" onclick="copyPhrase()">📋 Copy 12 Words</button>
   </div>
+  <input id="importInp" class="inp" type="text" style="margin-top:10px" placeholder="Paste existing 12 words to import...">
+  <button class="btn-gray" style="width:100%;margin-bottom:10px" onclick="importWallet()">Import Existing Wallet</button>
+  <button class="btn-gray" style="width:100%" onclick="openPinModal()">🔑 Change PIN / Password</button>
 </div>
 
 <!-- Lock & Reset -->
@@ -168,12 +171,52 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
   </div>
 </div>
 
+<!-- Change PIN Modal -->
+<div id="pinModal" class="modal-bg" onclick="if(event.target===this)closePinModal()">
+  <div class="modal">
+    <div class="m-head">
+      <div class="m-title">Change PIN / Password</div>
+      <button class="m-close" onclick="closePinModal()">×</button>
+    </div>
+    <input id="newPinInp" class="inp" type="password" placeholder="Enter new PIN / Password">
+    <input id="confirmPinInp" class="inp" type="password" placeholder="Confirm new PIN / Password">
+    <button class="btn-blue" style="width:100%;padding:13px" onclick="saveNewPin()">Save New PIN</button>
+  </div>
+</div>
+
+<!-- Custom Reset Confirmation Modal -->
+<div id="resetModal" class="modal-bg" onclick="if(event.target===this)closeResetModal()">
+  <div class="modal" style="text-align:center">
+    <div class="m-title" style="margin-bottom:8px;color:#dc2626">Reset Wallet?</div>
+    <div class="m-note" style="background:#fef2f2;border-color:#fecaca;color:#991b1b">
+      রিসেট করলে আপনার বর্তমান ওয়ালেট মুছে যাবে। আগে <b>12 Words</b> সেভ করে নিয়েছেন তো?
+    </div>
+    <div class="grid2" style="margin-top:14px">
+      <button class="btn-gray" onclick="closeResetModal()">Cancel</button>
+      <button class="btn-red" onclick="confirmResetWallet()">Yes, Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Account / Setup Screen (Shown after Reset) -->
+<div id="setupScreen" class="overlay-screen">
+  <div class="ov-icon">🚀</div>
+  <div class="ov-title">Frantpe Wallet</div>
+  <div class="ov-sub">নতুন ওয়ালেট অ্যাকাউন্ট তৈরি করুন অথবা আপনার পুরোনো ১২ শব্দের ফ্রেজ দিয়ে লগইন করুন।</div>
+  <div class="ov-box">
+    <input id="setupPinInp" class="inp" type="password" placeholder="Set your PIN / Password (min 4 chars)">
+    <button class="btn-blue" style="width:100%;padding:13px;margin-bottom:12px" onclick="createNewAccount()">➕ Create New Wallet</button>
+    <input id="setupImportInp" class="inp" type="text" placeholder="Paste 12-word recovery phrase...">
+    <button class="btn-gray" style="width:100%;padding:12px" onclick="importFromSetup()">Import Existing Wallet</button>
+  </div>
+</div>
+
 <!-- Fullscreen Lock Screen -->
-<div id="lockScreen" class="lock-screen">
-  <div class="lock-icon">🔒</div>
-  <div class="lock-title">Frantpe Wallet Locked</div>
-  <div class="lock-sub">আনলক করতে ফিঙ্গারপ্রিন্ট বা পাসওয়ার্ড দিন (ডিফল্ট: 1234)</div>
-  <div class="lock-box">
+<div id="lockScreen" class="overlay-screen">
+  <div class="ov-icon">🔒</div>
+  <div class="ov-title">Frantpe Wallet Locked</div>
+  <div class="ov-sub">আনলক করতে ফিঙ্গারপ্রিন্ট বা পাসওয়ার্ড দিন</div>
+  <div class="ov-box">
     <input id="unlockPin" class="inp" type="password" placeholder="Enter PIN / Password">
     <button class="btn-blue" style="width:100%;margin-bottom:10px" onclick="unlockWithPin()">Unlock Wallet</button>
     <button class="btn-gray" style="width:100%" onclick="unlockWithBiometric()">👆 Unlock with Fingerprint</button>
@@ -183,30 +226,165 @@ select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
 <div id="toast" class="toast"></div>
 
 <script>
-const ADDR = "0x71C95911E9a5D330f4D621842EC243EE134389A2";
 const ONRAMP_APP_ID = "";
-const DEFAULT_PHRASE = "ocean brave silent river apple forest crystal tiger shadow planet golden breeze";
 
-let cur = "inr", tab = "all", coins = [], selectedCoin = "USDT";
+const NETWORKS = {
+  sepolia: {
+    name: "Sepolia Testnet",
+    sym: "ETH",
+    rpcs: [
+      "https://ethereum-sepolia-rpc.publicnode.com",
+      "https://1rpc.io/sepolia"
+    ]
+  },
+  pol: {
+    name: "Polygon",
+    sym: "POL",
+    rpcs: [
+      "https://polygon.llamarpc.com",
+      "https://1rpc.io/matic",
+      "https://rpc.ankr.com/polygon",
+      "https://polygon-rpc.com"
+    ]
+  },
+  eth: {
+    name: "Ethereum",
+    sym: "ETH",
+    rpcs: [
+      "https://ethereum-rpc.publicnode.com",
+      "https://1rpc.io/eth"
+    ]
+  },
+  bsc: {
+    name: "BNB Smart Chain",
+    sym: "BNB",
+    rpcs: [
+      "https://bsc-rpc.publicnode.com",
+      "https://1rpc.io/bnb"
+    ]
+  }
+};
+
+const ERC20_ABI = [
+  "function balanceOf(address owner) view returns (uint256)",
+  "function decimals() view returns (uint8)",
+  "function symbol() view returns (string)",
+  "function transfer(address to, uint256 amount) returns (bool)"
+];
+
+let cur = "inr", tab = "all", coins = [], selectedCoin = "USDT", curNet = "sepolia";
 let watch = JSON.parse(localStorage.getItem("fw_watch") || '["bitcoin","ethereum","matic-network","binancecoin"]');
 let walletPin = localStorage.getItem("fw_pin") || "1234";
-let savedPhrase = localStorage.getItem("fw_phrase");
-if (!savedPhrase) {
-  savedPhrase = DEFAULT_PHRASE;
-  localStorage.setItem("fw_phrase", savedPhrase);
+let activeWallet = null;
+
+function initWallet() {
+  const phrase = localStorage.getItem("fw_phrase");
+  if (!phrase) {
+    activeWallet = null;
+    document.getElementById("setupScreen").style.display = "flex";
+    return false;
+  }
+  activeWallet = ethers.Wallet.fromPhrase(phrase.trim());
+  document.getElementById("sAddr").innerText = activeWallet.address.slice(0, 6) + "..." + activeWallet.address.slice(-4);
+  document.getElementById("setupScreen").style.display = "none";
+  return true;
 }
 
-document.getElementById("sAddr").innerText = ADDR.slice(0, 6) + "..." + ADDR.slice(-4);
+function createNewAccount() {
+  const customPin = document.getElementById("setupPinInp").value.trim();
+  if (customPin.length < 4) {
+    toast("Please set a PIN/Password (min 4 chars)");
+    return;
+  }
+  walletPin = customPin;
+  localStorage.setItem("fw_pin", walletPin);
+  const newW = ethers.Wallet.createRandom();
+  localStorage.setItem("fw_phrase", newW.mnemonic.phrase);
+  document.getElementById("setupPinInp").value = "";
+  initWallet();
+  setNet();
+  toast("New Wallet Account Created!");
+}
+
+function importFromSetup() {
+  const inp = document.getElementById("setupImportInp").value.trim().toLowerCase();
+  const customPin = document.getElementById("setupPinInp").value.trim();
+  if (customPin.length < 4) {
+    toast("Please set a PIN/Password above (min 4 chars)");
+    return;
+  }
+  try {
+    const w = ethers.Wallet.fromPhrase(inp);
+    walletPin = customPin;
+    localStorage.setItem("fw_pin", walletPin);
+    localStorage.setItem("fw_phrase", w.mnemonic.phrase);
+    document.getElementById("setupImportInp").value = "";
+    document.getElementById("setupPinInp").value = "";
+    initWallet();
+    setNet();
+    toast("Wallet Imported!");
+  } catch (e) {
+    toast("Invalid 12-word phrase!");
+  }
+}
+
+function openPinModal() {
+  document.getElementById("newPinInp").value = "";
+  document.getElementById("confirmPinInp").value = "";
+  document.getElementById("pinModal").style.display = "flex";
+}
+
+function closePinModal() {
+  document.getElementById("pinModal").style.display = "none";
+}
+
+function saveNewPin() {
+  const p1 = document.getElementById("newPinInp").value.trim();
+  const p2 = document.getElementById("confirmPinInp").value.trim();
+  if (p1.length < 4) {
+    toast("PIN must be at least 4 characters!");
+    return;
+  }
+  if (p1 !== p2) {
+    toast("PINs do not match!");
+    return;
+  }
+  walletPin = p1;
+  localStorage.setItem("fw_pin", walletPin);
+  closePinModal();
+  toast("PIN updated successfully!");
+}
+
+async function getWorkingProvider(netKey) {
+  const rpcs = NETWORKS[netKey].rpcs;
+  for (let url of rpcs) {
+    try {
+      const p = new ethers.JsonRpcProvider(url);
+      await p.getBlockNumber();
+      return p;
+    } catch (e) {
+      // try next RPC
+    }
+  }
+  throw new Error("All RPCs failed");
+}
 
 function toast(m) {
   const t = document.getElementById("toast");
   t.innerText = m;
   t.style.display = "block";
-  setTimeout(() => t.style.display = "none", 2200);
+  setTimeout(() => t.style.display = "none", 2600);
+}
+
+function showTxStatus(msg) {
+  const box = document.getElementById("txStatus");
+  box.style.display = "block";
+  box.innerHTML = msg;
 }
 
 function copyAddr() {
-  if (navigator.clipboard) navigator.clipboard.writeText(ADDR);
+  if (!activeWallet) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(activeWallet.address);
   toast("Address copied!");
 }
 
@@ -227,10 +405,10 @@ function setAmt(v) {
 function proceedUPI() {
   const amt = document.getElementById("upiAmt").value || 500;
   const net = document.getElementById("upiNet").value;
-  if (navigator.clipboard) navigator.clipboard.writeText(ADDR);
+  if (activeWallet && navigator.clipboard) navigator.clipboard.writeText(activeWallet.address);
 
   if (ONRAMP_APP_ID) {
-    const url = `https://onramp.money/main/buy/?appId=${encodeURIComponent(ONRAMP_APP_ID)}&walletAddress=${encodeURIComponent(ADDR)}&coinCode=${encodeURIComponent(selectedCoin)}&network=${encodeURIComponent(net)}&fiatAmount=${encodeURIComponent(amt)}&fiatType=1`;
+    const url = `https://onramp.money/main/buy/?appId=${encodeURIComponent(ONRAMP_APP_ID)}&walletAddress=${encodeURIComponent(activeWallet.address)}&coinCode=${encodeURIComponent(selectedCoin)}&network=${encodeURIComponent(net)}&fiatAmount=${encodeURIComponent(amt)}&fiatType=1`;
     closeBuyModal();
     toast("Opening UPI Checkout...");
     setTimeout(() => window.open(url, "_blank"), 300);
@@ -251,18 +429,21 @@ function toggleCur() {
   load();
 }
 
-function setNet() {
-  const v = document.getElementById("net").value,
-        l = document.getElementById("nLbl"),
-        b = document.getElementById("tBal");
-  if (localStorage.getItem("fw_reset") === "1") {
-    b.innerText = "0.00";
-    return;
+async function setNet() {
+  if (!activeWallet) return;
+  curNet = document.getElementById("net").value;
+  const info = NETWORKS[curNet];
+  document.getElementById("nLbl").innerText = info.name + " Balance";
+  document.getElementById("sendNativeBtn").innerText = "Send " + info.sym;
+  document.getElementById("tBal").innerText = "Checking...";
+  try {
+    const provider = await getWorkingProvider(curNet);
+    const balWei = await provider.getBalance(activeWallet.address);
+    const balFmt = parseFloat(ethers.formatEther(balWei)).toFixed(5);
+    document.getElementById("tBal").innerText = balFmt + " " + info.sym;
+  } catch (e) {
+    document.getElementById("tBal").innerText = "RPC Error";
   }
-  if (v === "sepolia") { l.innerText = "Sepolia Testnet Balance"; b.innerText = "0.23229 ETH"; }
-  else if (v === "eth") { l.innerText = "Ethereum Balance"; b.innerText = "0.00 ETH"; }
-  else if (v === "pol") { l.innerText = "Polygon Balance"; b.innerText = "0.00 POL"; }
-  else { l.innerText = "BSC Balance"; b.innerText = "0.00 BNB"; }
 }
 
 function setTab(t, el) {
@@ -278,34 +459,92 @@ function togWatch(id) {
   render();
 }
 
-function checkToken() {
-  const a = document.getElementById("tokAddr").value.trim();
-  if (!a) { toast("Enter token contract address"); return; }
-  document.getElementById("tokBal").innerText = "998100.0 FPC";
-  toast("Token balance updated!");
+async function checkToken() {
+  if (!activeWallet) return;
+  const addr = document.getElementById("tokAddr").value.trim();
+  if (!ethers.isAddress(addr)) {
+    toast("Invalid contract address!");
+    return;
+  }
+  document.getElementById("tokBal").innerText = "Checking...";
+  try {
+    const provider = await getWorkingProvider(curNet);
+    const contract = new ethers.Contract(addr, ERC20_ABI, provider);
+    const [rawBal, dec, sym] = await Promise.all([
+      contract.balanceOf(activeWallet.address),
+      contract.decimals(),
+      contract.symbol()
+    ]);
+    const formatted = ethers.formatUnits(rawBal, dec);
+    document.getElementById("tokBal").innerText = formatted + " " + sym;
+    toast("Token balance updated!");
+  } catch (e) {
+    document.getElementById("tokBal").innerText = "Token not found";
+    toast("Check network & contract address");
+  }
 }
 
-function sendNative() {
-  const to = document.getElementById("toAddr").value.trim(),
-        amt = document.getElementById("sendAmt").value.trim();
-  if (!to || !amt) { toast("Enter recipient address & amount"); return; }
-  toast("Sending " + amt + " SepoliaETH...");
+async function sendNative() {
+  if (!activeWallet) return;
+  const to = document.getElementById("toAddr").value.trim();
+  const amt = document.getElementById("sendAmt").value.trim();
+  const sym = NETWORKS[curNet].sym;
+
+  if (!ethers.isAddress(to)) { toast("Invalid recipient address!"); return; }
+  if (!amt || Number(amt) <= 0) { toast("Enter valid amount!"); return; }
+
+  try {
+    showTxStatus(`Sending ${amt} ${sym}... Please wait.`);
+    const provider = await getWorkingProvider(curNet);
+    const signer = activeWallet.connect(provider);
+    const tx = await signer.sendTransaction({
+      to: to,
+      value: ethers.parseEther(amt)
+    });
+    showTxStatus(`Sent! Tx Hash:<br><b>${tx.hash}</b><br>Waiting for confirmation...`);
+    await tx.wait();
+    showTxStatus(`Confirmed! Tx Hash:<br><b>${tx.hash}</b>`);
+    setNet();
+  } catch (e) {
+    showTxStatus(`Failed: ${e.shortMessage || e.message}`);
+  }
 }
 
-function sendToken() {
-  const to = document.getElementById("toAddr").value.trim(),
-        amt = document.getElementById("sendAmt").value.trim();
-  if (!to || !amt) { toast("Enter recipient address & amount"); return; }
-  toast("Sending " + amt + " FPC token...");
+async function sendToken() {
+  if (!activeWallet) return;
+  const tokAddr = document.getElementById("tokAddr").value.trim();
+  const to = document.getElementById("toAddr").value.trim();
+  const amt = document.getElementById("sendAmt").value.trim();
+
+  if (!ethers.isAddress(tokAddr)) { toast("Enter valid token contract address above!"); return; }
+  if (!ethers.isAddress(to)) { toast("Invalid recipient address!"); return; }
+  if (!amt || Number(amt) <= 0) { toast("Enter valid amount!"); return; }
+
+  try {
+    const provider = await getWorkingProvider(curNet);
+    const signer = activeWallet.connect(provider);
+    const contract = new ethers.Contract(tokAddr, ERC20_ABI, signer);
+    const [dec, sym] = await Promise.all([contract.decimals(), contract.symbol()]);
+
+    showTxStatus(`Sending ${amt} ${sym}... Please wait.`);
+    const tx = await contract.transfer(to, ethers.parseUnits(amt, dec));
+    showTxStatus(`Sent! Tx Hash:<br><b>${tx.hash}</b><br>Waiting for confirmation...`);
+    await tx.wait();
+    showTxStatus(`Confirmed! Tx Hash:<br><b>${tx.hash}</b>`);
+    checkToken();
+    setNet();
+  } catch (e) {
+    showTxStatus(`Failed: ${e.shortMessage || e.message}`);
+  }
 }
 
-/* ✅ Show 12 Words (Fixed) */
 function togglePhrase() {
   const wrap = document.getElementById("phraseWrap");
   const btn = document.getElementById("phraseBtn");
   const grid = document.getElementById("phraseGrid");
   if (wrap.style.display === "none") {
-    const words = savedPhrase.trim().split(/\s+/);
+    const phrase = localStorage.getItem("fw_phrase") || "";
+    const words = phrase.trim().split(/\s+/);
     grid.innerHTML = words.map((w, i) => `<div class="word-chip"><span>${i + 1}.</span>${w}</div>`).join("");
     wrap.style.display = "block";
     btn.innerText = "Hide 12 Words";
@@ -316,11 +555,26 @@ function togglePhrase() {
 }
 
 function copyPhrase() {
-  if (navigator.clipboard) navigator.clipboard.writeText(savedPhrase);
+  const phrase = localStorage.getItem("fw_phrase") || "";
+  if (navigator.clipboard) navigator.clipboard.writeText(phrase);
   toast("12 Words copied!");
 }
 
-/* ✅ Lock Wallet (Fixed with Fingerprint + PIN) */
+function importWallet() {
+  const inp = document.getElementById("importInp").value.trim().toLowerCase();
+  try {
+    const w = ethers.Wallet.fromPhrase(inp);
+    localStorage.setItem("fw_phrase", w.mnemonic.phrase);
+    activeWallet = w;
+    document.getElementById("sAddr").innerText = w.address.slice(0, 6) + "..." + w.address.slice(-4);
+    document.getElementById("importInp").value = "";
+    toast("Wallet imported successfully!");
+    setNet();
+  } catch (e) {
+    toast("Invalid 12-word recovery phrase!");
+  }
+}
+
 function lockWallet() {
   localStorage.setItem("fw_locked", "1");
   document.getElementById("unlockPin").value = "";
@@ -337,7 +591,7 @@ function unlockWithPin() {
     document.getElementById("lockScreen").style.display = "none";
     toast("Wallet Unlocked!");
   } else {
-    toast("Wrong PIN! Try 1234");
+    toast("Wrong PIN / Password!");
   }
 }
 
@@ -345,7 +599,7 @@ async function unlockWithBiometric() {
   try {
     const bio = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.NativeBiometric;
     if (!bio) {
-      toast("Fingerprint only works in Android APK. Use PIN: 1234");
+      toast("Fingerprint only works in Android APK. Use your PIN.");
       return;
     }
     await bio.verifyIdentity({
@@ -361,27 +615,33 @@ async function unlockWithBiometric() {
   }
 }
 
-/* ✅ Reset Wallet (Fixed - clears UI & storage) */
 function resetWallet() {
-  if (confirm("Are you sure you want to reset all wallet data?")) {
-    localStorage.removeItem("fw_watch");
-    localStorage.removeItem("fw_phrase");
-    localStorage.removeItem("fw_locked");
-    localStorage.setItem("fw_reset", "1");
+  document.getElementById("resetModal").style.display = "flex";
+}
 
-    watch = [];
-    document.getElementById("tBal").innerText = "0.00 ETH";
-    document.getElementById("tokAddr").value = "";
-    document.getElementById("tokBal").innerText = "0.0 FPC";
-    document.getElementById("toAddr").value = "";
-    document.getElementById("sendAmt").value = "";
-    document.getElementById("phraseWrap").style.display = "none";
-    document.getElementById("phraseBtn").innerText = "Show 12 Words";
-    document.getElementById("lockScreen").style.display = "none";
-    savedPhrase = DEFAULT_PHRASE;
-    render();
-    toast("Wallet reset complete!");
-  }
+function closeResetModal() {
+  document.getElementById("resetModal").style.display = "none";
+}
+
+function confirmResetWallet() {
+  document.getElementById("resetModal").style.display = "none";
+  localStorage.removeItem("fw_watch");
+  localStorage.removeItem("fw_phrase");
+  localStorage.removeItem("fw_locked");
+  localStorage.removeItem("fw_pin");
+  walletPin = "1234";
+  watch = [];
+  activeWallet = null;
+  document.getElementById("tokAddr").value = "";
+  document.getElementById("tokBal").innerText = "0.0 TOKEN";
+  document.getElementById("toAddr").value = "";
+  document.getElementById("sendAmt").value = "";
+  document.getElementById("txStatus").style.display = "none";
+  document.getElementById("phraseWrap").style.display = "none";
+  document.getElementById("phraseBtn").innerText = "Show 12 Words";
+  document.getElementById("lockScreen").style.display = "none";
+  document.getElementById("setupScreen").style.display = "flex";
+  toast("Wallet cleared! Set PIN & Create/Import account.");
 }
 
 async function load() {
@@ -421,8 +681,11 @@ function render() {
   }).join("");
 }
 
-if (localStorage.getItem("fw_locked") === "1") {
-  document.getElementById("lockScreen").style.display = "flex";
+if (initWallet()) {
+  setNet();
+  if (localStorage.getItem("fw_locked") === "1") {
+    document.getElementById("lockScreen").style.display = "flex";
+  }
 }
 load();
 </script>
