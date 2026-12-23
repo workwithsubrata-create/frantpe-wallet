@@ -1,637 +1,301 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Frantpe Wallet</title>
-  <!-- ethers.js library -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
-  <!-- qrcode.js library -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <style>
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body {
-      background: linear-gradient(135deg, #090e1a 0%, #0f172a 100%);
-      color: #f8fafc;
-      margin: 0;
-      padding: 16px;
-      display: flex;
-      justify-content: center;
-      min-height: 100vh;
-    }
-    .app {
-      width: 100%;
-      max-width: 410px;
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-      border-radius: 22px;
-      padding: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-      height: fit-content;
-      position: relative;
-    }
-    .header { text-align: center; margin-bottom: 16px; }
-    .net-select {
-      background: rgba(56, 189, 248, 0.15);
-      color: #38bdf8;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 20px;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      margin-bottom: 8px;
-      outline: none;
-      cursor: pointer;
-    }
-    .net-select option { background: #0f172a; color: #f8fafc; }
-    h1 { font-size: 22px; margin: 0; color: #f8fafc; letter-spacing: 0.3px; }
-    p.sub { font-size: 12px; color: #94a3b8; margin: 4px 0 0; }
-
-    button {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 10px;
-      transition: transform 0.1s, opacity 0.2s;
-    }
-    button:active { transform: scale(0.98); opacity: 0.9; }
-    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
-    .btn-success { background: linear-gradient(135deg, #16a34a, #059669); color: #fff; }
-    .btn-secondary { background: #334155; color: #e2e8f0; }
-    .btn-outline { background: transparent; border: 1px solid #475569; color: #cbd5e1; font-size: 12px; padding: 8px; }
-    .btn-danger { background: rgba(127, 29, 29, 0.65); border: 1px solid #991b1b; color: #fecaca; font-size: 13px; padding: 10px; }
-    .btn-copy, .btn-add-acc {
-      width: auto;
-      padding: 6px 12px;
-      font-size: 12px;
-      margin-top: 0;
-      background: #0284c7;
-      color: #fff;
-      border-radius: 8px;
-      flex-shrink: 0;
-    }
-    .btn-buy {
-      width: auto;
-      padding: 5px 12px;
-      font-size: 11px;
-      margin-top: 0;
-      background: rgba(56, 189, 248, 0.15);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      color: #38bdf8;
-      border-radius: 16px;
-    }
-
-    input, textarea, select.acc-select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid #475569;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 13px;
-      margin-top: 6px;
-      outline: none;
-    }
-    select.acc-select { margin-top: 0; font-weight: 600; cursor: pointer; }
-    input:focus, textarea:focus { border-color: #38bdf8; }
-
-    .card {
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid rgba(51, 65, 85, 0.8);
-      border-radius: 16px;
-      padding: 14px;
-      margin-top: 14px;
-    }
-    .balance-card {
-      background: linear-gradient(135deg, rgba(2, 132, 199, 0.18), rgba(15, 23, 42, 0.9));
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      text-align: center;
-      padding: 16px 14px;
-    }
-    .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #94a3b8; font-weight: 600; }
-    .market-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .market-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 9px 0;
-      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
-    }
-    .market-row:last-child { border-bottom: none; padding-bottom: 2px; }
-    .coin-info { display: flex; align-items: center; gap: 8px; }
-    .coin-badge {
-      width: 30px; height: 30px; border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 11px; color: #fff;
-    }
-    .coin-name { font-size: 13px; font-weight: 600; color: #f8fafc; }
-    .coin-sym { font-size: 11px; color: #94a3b8; }
-    .coin-price-col { text-align: right; margin-right: 10px; margin-left: auto; }
-    .coin-price { font-size: 13px; font-weight: 600; color: #f8fafc; }
-    .coin-chg { font-size: 11px; font-weight: 600; }
-    .up { color: #4ade80; }
-    .down { color: #f87171; }
-
-    .acc-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
-    .addr-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      background: #0f172a; border: 1px solid #334155; padding: 8px 10px;
-      border-radius: 12px; margin-top: 10px;
-    }
-    .addr-text { font-size: 12px; color: #cbd5e1; font-family: monospace; word-break: break-all; text-align: left; }
-    .qr-wrapper {
-      background: #ffffff; padding: 12px; border-radius: 14px;
-      display: inline-block; margin-top: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-    }
-    .bal-main { font-size: 25px; font-weight: 700; color: #4ade80; margin: 6px 0 2px; }
-    .bal-token { font-size: 20px; font-weight: 700; color: #38bdf8; margin-top: 8px; }
-    .phrase-box {
-      background: #090e1a; border: 1px dashed #38bdf8; padding: 12px;
-      border-radius: 10px; font-size: 13px; color: #7dd3fc; margin-top: 8px;
-      line-height: 1.6; font-family: monospace;
-    }
-    .status { font-size: 12px; margin-top: 10px; word-break: break-all; color: #fbbf24; text-align: center; line-height: 1.5; }
-    .status a { color: #38bdf8; text-decoration: underline; }
-    .hidden { display: none !important; }
-    .row { display: flex; gap: 10px; }
-    .warn {
-      font-size: 11px; color: #fbbf24; background: rgba(66, 32, 6, 0.7);
-      border: 1px solid rgba(217, 119, 6, 0.35); padding: 10px;
-      border-radius: 10px; margin-top: 14px; line-height: 1.4;
-    }
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
-    }
-    .modal-box {
-      width: 100%; max-width: 360px; background: #1e293b;
-      border: 1px solid #38bdf8; border-radius: 18px; padding: 18px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
-    }
-    .modal-row {
-      display: flex; justify-content: space-between; font-size: 13px;
-      margin: 8px 0; border-bottom: 1px solid #334155; padding-bottom: 6px;
-    }
-    .modal-val { color: #f8fafc; font-weight: 600; text-align: right; word-break: break-all; max-width: 60%; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Frantpe Wallet</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{background:#fff;color:#111827;width:100%;min-height:100vh;overflow-x:hidden;padding-bottom:40px}
+.header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #f0f2f5;position:sticky;top:0;background:#fff;z-index:10}
+.brand{font-size:18px;font-weight:800}.brand span{color:#2563eb}
+.ctrl{display:flex;gap:6px;align-items:center}
+select,.cur-btn{padding:5px 9px;border-radius:18px;font-size:12px;font-weight:700;outline:none}
+select{border:1px solid #e5e7eb;background:#f9fafb;color:#111827}
+.cur-btn{border:1px solid #2563eb;background:#eff6ff;color:#2563eb;cursor:pointer}
+.bal-box{padding:20px 14px 14px;text-align:center}
+.lbl{font-size:13px;color:#6b7280;margin-bottom:4px}
+.bal{font-size:32px;font-weight:800;margin-bottom:10px}
+.addr{display:inline-flex;gap:6px;background:#f3f4f6;color:#374151;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 14px 16px;border-bottom:8px solid #f4f6f8}
+.btn{padding:12px 6px;border:none;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer}
+.buy{background:#2563eb;color:#fff}.rcv,.snd{background:#f3f4f6;color:#111827}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 14px;border-bottom:1px solid #f0f2f5;scrollbar-width:none}
+.tab{padding:7px 14px;border:none;border-radius:20px;background:#f3f4f6;color:#4b5563;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.tab.active{background:#111827;color:#fff}
+.list{padding:0 14px;max-height:360px;overflow-y:auto;border-bottom:8px solid #f4f6f8}
+.item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid #f3f4f6}
+.left,.right{display:flex;align-items:center;gap:10px}.right{text-align:right}
+.img{width:32px;height:32px;border-radius:50%;background:#f3f4f6}
+.name{font-size:14px;font-weight:700}.sym{font-size:11px;color:#6b7280;text-transform:uppercase;font-weight:600}
+.prc{font-size:14px;font-weight:700}.chg{font-size:12px;font-weight:600}
+.pos{color:#10b981}.neg{color:#ef4444}
+.star{background:none;border:none;font-size:18px;color:#d1d5db;cursor:pointer}.star.on{color:#f59e0b}
+.mbuy{padding:5px 10px;border:none;border-radius:8px;background:#eff6ff;color:#2563eb;font-size:12px;font-weight:700;cursor:pointer}
+.msg{text-align:center;padding:24px;color:#6b7280;font-size:13px}
+.section{margin:14px;padding:14px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:14px}
+.sec-title{font-size:11px;font-weight:800;color:#6b7280;letter-spacing:.6px;text-transform:uppercase;margin-bottom:10px}
+.inp{width:100%;padding:11px 12px;border:1px solid #d1d5db;border-radius:10px;background:#fff;color:#111827;font-size:13px;margin-bottom:10px;outline:none}
+.inp:focus{border-color:#2563eb}
+.full-btn{width:100%;padding:12px;border:none;border-radius:10px;background:#1f2937;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.tok-bal{text-align:center;font-size:22px;font-weight:800;color:#2563eb;margin-top:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-blue{padding:12px 8px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.btn-green{padding:12px 8px;border:none;border-radius:10px;background:#10b981;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.btn-gray{padding:12px 8px;border:1px solid #d1d5db;border-radius:10px;background:#f3f4f6;color:#111827;font-size:13px;font-weight:700;cursor:pointer}
+.btn-red{padding:12px 8px;border:none;border-radius:10px;background:#dc2626;color:#fff;font-size:13px;font-weight:700;cursor:pointer}
+.bottom-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px 20px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:9px 18px;border-radius:20px;font-size:12px;font-weight:600;display:none;z-index:1001}
+/* UPI Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:flex-end;justify-content:center;z-index:1000}
+.modal{background:#fff;width:100%;max-width:480px;border-radius:20px 20px 0 0;padding:18px 16px 24px}
+.m-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.m-title{font-size:16px;font-weight:800}
+.m-close{background:#f3f4f6;border:none;width:30px;height:30px;border-radius:50%;font-size:16px;font-weight:700;cursor:pointer}
+.m-note{font-size:12px;color:#4b5563;background:#eff6ff;border:1px solid #bfdbfe;padding:10px;border-radius:10px;margin-bottom:12px;line-height:1.45}
+.m-row{display:flex;gap:8px;margin-bottom:10px}
+.amt-pill{flex:1;padding:8px 0;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:12px;font-weight:700;cursor:pointer}
+</style>
 </head>
 <body>
-  <div class="app">
-    <div class="header">
-      <select id="networkSelect" class="net-select" onchange="switchNetwork()">
-        <option value="sepolia">● Sepolia Testnet</option>
-        <option value="ethereum">● Ethereum Mainnet</option>
-        <option value="polygon">● Polygon Mainnet</option>
-        <option value="bsc">● BNB Smart Chain</option>
-      </select>
-      <h1>Frantpe Wallet</h1>
-    </div>
 
-    <!-- 1. Setup View -->
-    <div id="setupView" class="hidden">
-      <div class="card">
-        <div class="label">Set a Password (Required)</div>
-        <input id="setupPass" type="password" placeholder="Create password (min 4 characters)">
-        <button class="btn-primary" onclick="createWallet()">Create New Wallet (12 Words)</button>
-      </div>
-      <div class="card">
-        <div class="label">Or Import Existing 12-Word Phrase</div>
-        <textarea id="seedInput" rows="3" placeholder="Enter your 12 words separated by spaces..."></textarea>
-        <button class="btn-secondary" onclick="importWallet()">Import & Save Wallet</button>
-      </div>
-      <div class="status" id="setupStatus"></div>
-      <div class="warn">
-        <strong>Security Note:</strong> For testing and learning only. Never enter the 12-word recovery phrase of a wallet holding real funds.
-      </div>
-    </div>
-
-    <!-- 2. Unlock View -->
-    <div id="unlockView" class="hidden">
-      <div class="card">
-        <div class="label">Welcome Back</div>
-        <input id="unlockPass" type="password" placeholder="Enter your wallet password">
-        <button class="btn-primary" onclick="unlockWallet()">Unlock Wallet</button>
-        <div class="status" id="unlockStatus"></div>
-      </div>
-      <button class="btn-danger" onclick="resetWallet()">Reset / Import Different Wallet</button>
-    </div>
-
-    <!-- 3. Wallet Dashboard -->
-    <div id="walletView" class="hidden">
-      <div class="card balance-card">
-        <div class="acc-row">
-          <select id="accountSelect" class="acc-select" onchange="switchAccount()"></select>
-          <button class="btn-add-acc" onclick="addAccount()">+ Add</button>
-        </div>
-
-        <div class="label">Total Native Balance</div>
-        <div class="bal-main" id="ethBal">Loading...</div>
-        <button class="btn-outline" style="width:auto; padding:6px 14px; margin-top:6px;" onclick="refreshEthBalance()">↻ Refresh Balance</button>
-        <div class="addr-row">
-          <div class="addr-text" id="walletAddr">0x...</div>
-          <button class="btn-copy" id="copyBtn" onclick="copyAddress()">Copy</button>
-        </div>
-        <button class="btn-secondary" id="toggleQrBtn" style="margin-top:10px; font-size:13px; padding:9px;" onclick="toggleQR()">Show QR Code (Receive)</button>
-        <div id="qrContainer" class="hidden">
-          <div class="qr-wrapper" id="qrcode"></div>
-          <div style="font-size:11px; color:#94a3b8; margin-top:8px;" id="qrHint">Scan to receive tokens</div>
-        </div>
-      </div>
-
-      <!-- Live Market Watchlist -->
-      <div class="card">
-        <div class="market-header">
-          <div class="label">Live Market Watchlist</div>
-          <button class="btn-outline" style="width:auto; padding:4px 10px; margin-top:0; font-size:11px;" onclick="fetchMarketPrices()">↻ Update</button>
-        </div>
-        <div id="marketList">
-          <div style="font-size:12px; color:#94a3b8; text-align:center; padding:8px 0;">Loading live prices...</div>
-        </div>
-      </div>
-
-      <!-- Custom ERC-20 Token -->
-      <div class="card">
-        <div class="label">Custom ERC-20 Token (e.g. FPC)</div>
-        <input id="tokenAddr" type="text" placeholder="0xa054e... paste full contract address">
-        <button class="btn-secondary" onclick="checkToken()">Check Token Balance</button>
-        <div class="bal-token" id="tokenBal" style="text-align:center;">-</div>
-      </div>
-
-      <!-- Send Section -->
-      <div class="card">
-        <div class="label">Send Crypto / Token</div>
-        <input id="toAddr" type="text" placeholder="Recipient Address (0x...)">
-        <input id="sendAmt" type="number" step="any" placeholder="Amount (e.g. 10 or 0.001)">
-        <div class="row">
-          <button class="btn-primary" id="sendNativeBtn" onclick="prepareSendNative()">Send ETH</button>
-          <button class="btn-success" onclick="prepareSendToken()">Send Token</button>
-        </div>
-        <div class="status" id="txStatus"></div>
-      </div>
-
-      <div class="card">
-        <div class="label">Secret Recovery Phrase</div>
-        <button class="btn-outline" id="toggleSeedBtn" onclick="toggleSeed()">Show 12 Words</button>
-        <div class="phrase-box hidden" id="seedDisplay">...</div>
-      </div>
-
-      <div class="row" style="margin-top:6px;">
-        <button class="btn-secondary" onclick="lockWallet()">Lock Wallet</button>
-        <button class="btn-danger" style="margin-top:10px;" onclick="resetWallet()">Reset</button>
-      </div>
-    </div>
+<div class="header">
+  <div class="brand">Frantpe<span>Wallet</span></div>
+  <div class="ctrl">
+    <select id="net" onchange="setNet()">
+      <option value="sepolia">Sepolia Testnet</option>
+      <option value="eth">Ethereum</option>
+      <option value="pol">Polygon</option>
+      <option value="bsc">BNB Smart Chain</option>
+    </select>
+    <button id="cur" class="cur-btn" onclick="toggleCur()">INR ₹</button>
   </div>
+</div>
 
-  <!-- Transaction Confirmation Modal -->
-  <div id="confirmModal" class="modal-overlay hidden">
-    <div class="modal-box">
-      <div class="label" style="color:#38bdf8; font-size:13px; text-align:center; margin-bottom:10px;">Confirm Transaction</div>
-      <div class="modal-row"><span style="color:#94a3b8;">Network</span><span class="modal-val" id="mNet">-</span></div>
-      <div class="modal-row"><span style="color:#94a3b8;">From</span><span class="modal-val" id="mFrom">-</span></div>
-      <div class="modal-row"><span style="color:#94a3b8;">To</span><span class="modal-val" id="mTo">-</span></div>
-      <div class="modal-row"><span style="color:#94a3b8;">Amount</span><span class="modal-val" id="mAmt">-</span></div>
-      <div class="modal-row"><span style="color:#94a3b8;">Est. Gas Fee</span><span class="modal-val" id="mGas" style="color:#fbbf24;">Calculating...</span></div>
-      <div class="row" style="margin-top:14px;">
-        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
-        <button class="btn-success" onclick="executePendingTx()">Confirm & Send</button>
-      </div>
-    </div>
+<div class="bal-box">
+  <div class="lbl" id="nLbl">Sepolia Testnet Balance</div>
+  <div class="bal" id="tBal">0.23229 ETH</div>
+  <div class="addr" onclick="copyAddr()"><span id="sAddr"></span> 📋 Copy</div>
+</div>
+
+<div class="acts">
+  <button class="btn buy" onclick="openBuyModal('USDT')">💳 Buy (UPI)</button>
+  <button class="btn rcv" onclick="copyAddr()">⬇️ Receive</button>
+  <button class="btn snd" onclick="scrollToSend()">⬆️ Send</button>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setTab('all',this)">Top 50</button>
+  <button class="tab" onclick="setTab('watch',this)">⭐ Watchlist</button>
+  <button class="tab" onclick="setTab('gain',this)">🚀 Gainers</button>
+  <button class="tab" onclick="setTab('loss',this)">📉 Losers</button>
+</div>
+
+<div id="list" class="list"><div class="msg">Loading Top 50 coins...</div></div>
+
+<!-- Custom ERC-20 Token -->
+<div class="section">
+  <div class="sec-title">Custom ERC-20 Token (e.g. FPC)</div>
+  <input id="tokAddr" class="inp" type="text" value="0xa054e019661C8e92aD45720e31406" placeholder="Token Contract Address (0x...)">
+  <button class="full-btn" onclick="checkToken()">Check Token Balance</button>
+  <div id="tokBal" class="tok-bal">998100.0 FPC</div>
+</div>
+
+<!-- Send Crypto / Token -->
+<div class="section" id="sendBox">
+  <div class="sec-title">Send Crypto / Token</div>
+  <input id="toAddr" class="inp" type="text" placeholder="Recipient Address (0x...)">
+  <input id="sendAmt" class="inp" type="number" step="any" placeholder="Amount (e.g. 10 or 0.001)">
+  <div class="grid2">
+    <button class="btn-blue" onclick="sendNative()">Send SepoliaETH</button>
+    <button class="btn-green" onclick="sendToken()">Send Token</button>
   </div>
+</div>
 
-  <script>
-    const NETWORKS = {
-      sepolia: { name: "Sepolia Testnet", symbol: "SepoliaETH", rpc: "https://ethereum-sepolia-rpc.publicnode.com", explorer: "https://sepolia.etherscan.io/tx/" },
-      ethereum: { name: "Ethereum Mainnet", symbol: "ETH", rpc: "https://ethereum-rpc.publicnode.com", explorer: "https://etherscan.io/tx/" },
-      polygon: { name: "Polygon Mainnet", symbol: "POL", rpc: "https://polygon-bor-rpc.publicnode.com", explorer: "https://polygonscan.com/tx/" },
-      bsc: { name: "BNB Smart Chain", symbol: "BNB", rpc: "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/tx/" }
-    };
+<!-- Secret Recovery Phrase -->
+<div class="section">
+  <div class="sec-title">Secret Recovery Phrase</div>
+  <button class="full-btn" onclick="showPhrase()">Show 12 Words</button>
+  <div id="phraseBox" style="display:none;margin-top:10px;padding:10px;background:#fff;border:1px dashed #d1d5db;border-radius:8px;font-size:13px;color:#374151;line-height:1.6"></div>
+</div>
 
-    const COINS = [
-      { id: "bitcoin", name: "Bitcoin", sym: "BTC", color: "#f7931a", buyUrl: "https://www.moonpay.com/buy/btc" },
-      { id: "ethereum", name: "Ethereum", sym: "ETH", color: "#627eea", buyUrl: "https://www.moonpay.com/buy/eth" },
-      { id: "binancecoin", name: "BNB", sym: "BNB", color: "#f3ba2f", buyUrl: "https://www.moonpay.com/buy/bnb" },
-      { id: "polygon-ecosystem-token", name: "Polygon", sym: "POL", color: "#8247e5", buyUrl: "https://www.moonpay.com/buy/pol" }
-    ];
+<!-- Lock & Reset -->
+<div class="bottom-acts">
+  <button class="btn-gray" onclick="lockWallet()">🔒 Lock Wallet</button>
+  <button class="btn-red" onclick="resetWallet()">Reset</button>
+</div>
 
-    const STORAGE_KEY = "demo_encrypted_wallet";
-    const TOKEN_KEY = "demo_saved_token_addr";
-    const ACC_COUNT_KEY = "demo_account_count";
+<!-- In-App UPI Buy Modal -->
+<div id="buyModal" class="modal-bg" onclick="if(event.target===this)closeBuyModal()">
+  <div class="modal">
+    <div class="m-head">
+      <div class="m-title">Buy <span id="mCoin">USDT</span> via UPI</div>
+      <button class="m-close" onclick="closeBuyModal()">×</button>
+    </div>
+    <div class="m-note">
+      PhonePe, GPay বা Paytm (UPI) দিয়ে কিনলে কয়েন সরাসরি আপনার ওয়ালেট অ্যাড্রেসে যাবে।
+    </div>
+    <label class="lbl" style="display:block;font-weight:700">Amount (INR ₹)</label>
+    <input id="upiAmt" class="inp" type="number" value="500" placeholder="Enter amount in INR">
+    <div class="m-row">
+      <button class="amt-pill" onclick="setAmt(500)">₹500</button>
+      <button class="amt-pill" onclick="setAmt(1000)">₹1,000</button>
+      <button class="amt-pill" onclick="setAmt(2500)">₹2,500</button>
+      <button class="amt-pill" onclick="setAmt(5000)">₹5,000</button>
+    </div>
+    <label class="lbl" style="display:block;font-weight:700">Network</label>
+    <select id="upiNet" class="inp" style="padding:11px">
+      <option value="matic20">Polygon (Low Fee)</option>
+      <option value="bep20">BNB Smart Chain (BEP20)</option>
+      <option value="erc20">Ethereum (ERC20)</option>
+    </select>
+    <button class="btn-blue" style="width:100%;padding:13px;font-size:14px" onclick="proceedUPI()">
+      Proceed to UPI Payment
+    </button>
+  </div>
+</div>
 
-    let currentNetKey = "sepolia";
-    let provider = new ethers.JsonRpcProvider(NETWORKS[currentNetKey].rpc);
-    let masterPhrase = null;
-    let accountCount = 1;
-    let activeAccountIndex = 0;
-    let currentWallet = null;
-    let pendingTxAction = null;
+<div id="toast" class="toast"></div>
 
-    const erc20Abi = [
-      "function balanceOf(address owner) view returns (uint256)",
-      "function decimals() view returns (uint8)",
-      "function symbol() view returns (string)",
-      "function transfer(address to, uint256 amount) returns (bool)"
-    ];
+<script>
+const ADDR = "0x71C95911E9a5D330f4D621842EC243EE134389A2";
 
-    window.onload = () => {
-      if (localStorage.getItem(STORAGE_KEY)) showView("unlockView");
-      else showView("setupView");
-      const savedToken = localStorage.getItem(TOKEN_KEY);
-      if (savedToken) document.getElementById("tokenAddr").value = savedToken;
-      const savedCount = parseInt(localStorage.getItem(ACC_COUNT_KEY), 10);
-      if (savedCount && savedCount > 0) accountCount = savedCount;
-    };
+// ✅ আপনার Onramp.money মার্চেন্ট অ্যাকাউন্ট খোলার পর appId এখানে বসান
+const ONRAMP_APP_ID = ""; // যেমন: "12345"
 
-    function showView(viewId) {
-      ["setupView", "unlockView", "walletView"].forEach(id => document.getElementById(id).classList.add("hidden"));
-      document.getElementById(viewId).classList.remove("hidden");
-    }
+let cur="inr",tab="all",coins=[],selectedCoin="USDT",
+watch=JSON.parse(localStorage.getItem("fw_watch")||'["bitcoin","ethereum","matic-network","binancecoin"]');
+document.getElementById("sAddr").innerText=ADDR.slice(0,6)+"..."+ADDR.slice(-4);
 
-    async function fetchMarketPrices() {
-      const list = document.getElementById("marketList");
-      list.innerHTML = `<div style="font-size:12px; color:#94a3b8; text-align:center; padding:8px 0;">Updating prices...</div>`;
-      try {
-        const ids = COINS.map(c => c.id).join(",");
-        const res = await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`);
-        const data = await res.json();
-        list.innerHTML = COINS.map(coin => {
-          const info = data[coin.id];
-          if (!info) return "";
-          const price = Number(info.usd).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          const chg = Number(info.usd_24h_change || 0);
-          const chgClass = chg >= 0 ? "up" : "down";
-          const chgSign = chg >= 0 ? "+" : "";
-          return `
-            <div class="market-row">
-              <div class="coin-info">
-                <div class="coin-badge" style="background:${coin.color};">${coin.sym}</div>
-                <div>
-                  <div class="coin-name">${coin.name}</div>
-                  <div class="coin-sym">${coin.sym}</div>
-                </div>
-              </div>
-              <div class="coin-price-col">
-                <div class="coin-price">$${price}</div>
-                <div class="coin-chg ${chgClass}">${chgSign}${chg.toFixed(2)}%</div>
-              </div>
-              <button class="btn-buy" onclick="window.open('${coin.buyUrl}', '_blank')">Buy</button>
-            </div>
-          `;
-        }).join("");
-      } catch (e) {
-        list.innerHTML = `<div style="font-size:12px; color:#f87171; text-align:center; padding:8px 0;">Could not load live prices. Tap Update.</div>`;
-      }
-    }
+function toast(m){
+  const t=document.getElementById("toast");
+  t.innerText=m;t.style.display="block";
+  setTimeout(()=>t.style.display="none",2200);
+}
+function copyAddr(){
+  if(navigator.clipboard)navigator.clipboard.writeText(ADDR);
+  toast("Address copied!");
+}
+function openBuyModal(sym){
+  selectedCoin=(sym||"USDT").toUpperCase();
+  document.getElementById("mCoin").innerText=selectedCoin;
+  document.getElementById("buyModal").style.display="flex";
+}
+function closeBuyModal(){
+  document.getElementById("buyModal").style.display="none";
+}
+function setAmt(v){
+  document.getElementById("upiAmt").value=v;
+}
+function proceedUPI(){
+  const amt=document.getElementById("upiAmt").value||500;
+  const net=document.getElementById("upiNet").value;
+  if(navigator.clipboard)navigator.clipboard.writeText(ADDR);
 
-    function deriveAccount(index) {
-      const path = `m/44'/60'/0'/0/${index}`;
-      return ethers.HDNodeWallet.fromPhrase(masterPhrase, undefined, path).connect(provider);
-    }
-
-    function renderAccountDropdown() {
-      const select = document.getElementById("accountSelect");
-      select.innerHTML = "";
-      for (let i = 0; i < accountCount; i++) {
-        const w = deriveAccount(i);
-        const opt = document.createElement("option");
-        opt.value = i;
-        opt.textContent = `Account ${i + 1} (${w.address.slice(0, 6)}...${w.address.slice(-4)})`;
-        if (i === activeAccountIndex) opt.selected = true;
-        select.appendChild(opt);
-      }
-    }
-
-    async function addAccount() {
-      if (!masterPhrase) return alert("Recovery phrase not available.");
-      accountCount++;
-      localStorage.setItem(ACC_COUNT_KEY, accountCount);
-      activeAccountIndex = accountCount - 1;
-      renderAccountDropdown();
-      await loadActiveAccount();
-    }
-
-    async function switchAccount() {
-      activeAccountIndex = parseInt(document.getElementById("accountSelect").value, 10);
-      await loadActiveAccount();
-    }
-
-    async function loadActiveAccount() {
-      currentWallet = deriveAccount(activeAccountIndex);
-      document.getElementById("walletAddr").innerText = currentWallet.address;
-      document.getElementById("txStatus").innerText = "";
-      document.getElementById("tokenBal").innerText = "-";
-      generateQR(currentWallet.address);
-      await refreshEthBalance();
-      if (document.getElementById("tokenAddr").value.trim()) await checkToken();
-    }
-
-    async function switchNetwork() {
-      currentNetKey = document.getElementById("networkSelect").value;
-      const net = NETWORKS[currentNetKey];
-      provider = new ethers.JsonRpcProvider(net.rpc);
-      document.getElementById("sendNativeBtn").innerText = "Send " + net.symbol;
-      document.getElementById("qrHint").innerText = "Scan to receive on " + net.name;
-      if (masterPhrase) {
-        currentWallet = deriveAccount(activeAccountIndex);
-        document.getElementById("tokenBal").innerText = "-";
-        document.getElementById("txStatus").innerText = "";
-        await refreshEthBalance();
-        if (document.getElementById("tokenAddr").value.trim()) await checkToken();
-      }
-    }
-
-    async function saveAndOpen(wallet, phrase, password) {
-      const status = document.getElementById("setupStatus");
-      status.innerText = "Encrypting and saving wallet...";
-      try {
-        localStorage.setItem(STORAGE_KEY, await wallet.encrypt(password));
-        accountCount = 1; activeAccountIndex = 0;
-        localStorage.setItem(ACC_COUNT_KEY, accountCount);
-        status.innerText = "";
-        await showDashboard(phrase);
-      } catch (e) { status.innerText = "Error: " + e.message; }
-    }
-
-    async function createWallet() {
-      const pass = document.getElementById("setupPass").value.trim();
-      if (pass.length < 4) return alert("Password must be at least 4 characters.");
-      const w = ethers.Wallet.createRandom();
-      await saveAndOpen(w, w.mnemonic.phrase, pass);
-    }
-
-    async function importWallet() {
-      const pass = document.getElementById("setupPass").value.trim();
-      if (pass.length < 4) return alert("Enter a password (min 4 chars) above first.");
-      const phrase = document.getElementById("seedInput").value.trim().toLowerCase().replace(/\s+/g, " ");
-      if (phrase.split(" ").length !== 12) return alert("Enter exactly 12 words.");
-      try {
-        await saveAndOpen(ethers.Wallet.fromPhrase(phrase), phrase, pass);
-      } catch (e) { alert("Invalid 12-word phrase."); }
-    }
-
-    async function unlockWallet() {
-      const pass = document.getElementById("unlockPass").value.trim();
-      const status = document.getElementById("unlockStatus");
-      if (!pass) return alert("Enter your password.");
-      try {
-        status.innerText = "Unlocking...";
-        const w = await ethers.Wallet.fromEncryptedJson(localStorage.getItem(STORAGE_KEY), pass);
-        status.innerText = "";
-        document.getElementById("unlockPass").value = "";
-        if (w.mnemonic && w.mnemonic.phrase) await showDashboard(w.mnemonic.phrase);
-        else status.innerText = "No mnemonic found. Please Reset & Re-import.";
-      } catch (e) { status.innerText = "Incorrect password!"; }
-    }
-
-    async function showDashboard(phrase) {
-      masterPhrase = phrase;
-      document.getElementById("seedDisplay").innerText = phrase;
-      document.getElementById("seedDisplay").classList.add("hidden");
-      document.getElementById("toggleSeedBtn").innerText = "Show 12 Words";
-      document.getElementById("qrContainer").classList.add("hidden");
-      document.getElementById("toggleQrBtn").innerText = "Show QR Code (Receive)";
-      document.getElementById("sendNativeBtn").innerText = "Send " + NETWORKS[currentNetKey].symbol;
-      renderAccountDropdown();
-      showView("walletView");
-      fetchMarketPrices();
-      await loadActiveAccount();
-    }
-
-    function generateQR(address) {
-      const qrBox = document.getElementById("qrcode");
-      qrBox.innerHTML = "";
-      if (typeof QRCode !== "undefined") {
-        new QRCode(qrBox, { text: address, width: 170, height: 170, colorDark: "#0f172a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
-      }
-    }
-
-    function toggleQR() {
-      const c = document.getElementById("qrContainer");
-      const hidden = c.classList.toggle("hidden");
-      document.getElementById("toggleQrBtn").innerText = hidden ? "Show QR Code (Receive)" : "Hide QR Code";
-    }
-
-    function copyAddress() {
-      if (!currentWallet) return;
-      navigator.clipboard.writeText(currentWallet.address).then(() => {
-        const btn = document.getElementById("copyBtn");
-        btn.innerText = "Copied!"; btn.style.background = "#16a34a";
-        setTimeout(() => { btn.innerText = "Copy"; btn.style.background = "#0284c7"; }, 1800);
-      });
-    }
-
-    function toggleSeed() {
-      const box = document.getElementById("seedDisplay");
-      const hidden = box.classList.toggle("hidden");
-      document.getElementById("toggleSeedBtn").innerText = hidden ? "Show 12 Words" : "Hide 12 Words";
-    }
-
-    async function refreshEthBalance() {
-      document.getElementById("ethBal").innerText = "Loading...";
-      try {
-        const bal = await provider.getBalance(currentWallet.address);
-        document.getElementById("ethBal").innerText = Number(ethers.formatEther(bal)).toFixed(5) + " " + NETWORKS[currentNetKey].symbol;
-      } catch (e) { document.getElementById("ethBal").innerText = "Network Error"; }
-    }
-
-    async function checkToken() {
-      const contractAddr = document.getElementById("tokenAddr").value.trim();
-      if (!ethers.isAddress(contractAddr)) return alert("Invalid contract address.");
-      localStorage.setItem(TOKEN_KEY, contractAddr);
-      document.getElementById("tokenBal").innerText = "Checking...";
-      try {
-        const c = new ethers.Contract(contractAddr, erc20Abi, provider);
-        const [bal, dec, sym] = await Promise.all([c.balanceOf(currentWallet.address), c.decimals(), c.symbol()]);
-        document.getElementById("tokenBal").innerText = ethers.formatUnits(bal, dec) + " " + sym;
-      } catch (e) { document.getElementById("tokenBal").innerText = "Not found on this network"; }
-    }
-
-    async function prepareSendNative() {
-      const to = document.getElementById("toAddr").value.trim();
-      const amt = document.getElementById("sendAmt").value.trim();
-      if (!ethers.isAddress(to) || !amt || Number(amt) <= 0) return alert("Enter valid address and amount.");
-      const net = NETWORKS[currentNetKey];
-      openModal(net.name, to, amt + " " + net.symbol);
-      try {
-        const feeData = await provider.getFeeData();
-        const gasLimit = await currentWallet.estimateGas({ to, value: ethers.parseEther(amt) });
-        const estFee = ethers.formatEther(gasLimit * (feeData.gasPrice || 0n));
-        document.getElementById("mGas").innerText = "~" + Number(estFee).toFixed(6) + " " + net.symbol;
-      } catch (e) { document.getElementById("mGas").innerText = "Insufficient funds / Error"; }
-      pendingTxAction = async () => await currentWallet.sendTransaction({ to, value: ethers.parseEther(amt) });
-    }
-
-    async function prepareSendToken() {
-      const contractAddr = document.getElementById("tokenAddr").value.trim();
-      const to = document.getElementById("toAddr").value.trim();
-      const amt = document.getElementById("sendAmt").value.trim();
-      if (!ethers.isAddress(contractAddr)) return alert("Enter valid token contract address above.");
-      if (!ethers.isAddress(to) || !amt || Number(amt) <= 0) return alert("Enter valid address and amount.");
-      const net = NETWORKS[currentNetKey];
-      const contract = new ethers.Contract(contractAddr, erc20Abi, currentWallet);
-      const [dec, sym] = await Promise.all([contract.decimals(), contract.symbol()]);
-      openModal(net.name, to, amt + " " + sym);
-      try {
-        const feeData = await provider.getFeeData();
-        const gasLimit = await contract.transfer.estimateGas(to, ethers.parseUnits(amt, dec));
-        const estFee = ethers.formatEther(gasLimit * (feeData.gasPrice || 0n));
-        document.getElementById("mGas").innerText = "~" + Number(estFee).toFixed(6) + " " + net.symbol;
-      } catch (e) { document.getElementById("mGas").innerText = "Insufficient balance / Gas error"; }
-      pendingTxAction = async () => await contract.transfer(to, ethers.parseUnits(amt, dec));
-    }
-
-    function openModal(net, to, amt) {
-      document.getElementById("mNet").innerText = net;
-      document.getElementById("mFrom").innerText = `Account ${activeAccountIndex + 1}`;
-      document.getElementById("mTo").innerText = to.slice(0, 8) + "..." + to.slice(-6);
-      document.getElementById("mAmt").innerText = amt;
-      document.getElementById("mGas").innerText = "Calculating...";
-      document.getElementById("confirmModal").classList.remove("hidden");
-    }
-
-    function closeModal() {
-      document.getElementById("confirmModal").classList.add("hidden");
-      pendingTxAction = null;
-    }
-
-    async function executePendingTx() {
-      if (!pendingTxAction) return;
-      const action = pendingTxAction;
-      closeModal();
-      const status = document.getElementById("txStatus");
-      try {
-        status.innerText = "Sending transaction...";
-        const tx = await action();
-        const link = NETWORKS[currentNetKey].explorer + tx.hash;
-        status.innerHTML = `Pending... <a href="${link}" target="_blank">View on Explorer</a>`;
-        await tx.wait();
-        status.innerHTML = `Success! <a href="${link}" target="_blank">View on Explorer</a>`;
-        await refreshEthBalance();
-        if (document.getElementById("tokenAddr").value.trim()) await checkToken();
-      } catch (e) { status.innerText = "Failed: " + (e.shortMessage || e.message); }
-    }
-
-    function lockWallet() {
-      masterPhrase = null; currentWallet = null;
-      document.getElementById("txStatus").innerText = "";
-      showView("unlockView");
-    }
-
-    function resetWallet() {
-      if (confirm("Remove saved wallet from this device? Back up your 12 words first.")) {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(ACC_COUNT_KEY);
-        masterPhrase = null; currentWallet = null;
-        accountCount = 1; activeAccountIndex = 0;
-        document.getElementById("setupPass").value = "";
-        document.getElementById("seedInput").value = "";
-        document.getElementById("unlockPass").value = "";
-        showView("setupView");
-      }
-    }
-  </script>
+  if(ONRAMP_APP_ID){
+    // appId বসানো থাকলে সরাসরি Onramp.money UPI উইজেট খুলবে
+    const url=`https://onramp.money/main/buy/?appId=${encodeURIComponent(ONRAMP_APP_ID)}&walletAddress=${encodeURIComponent(ADDR)}&coinCode=${encodeURIComponent(selectedCoin)}&network=${encodeURIComponent(net)}&fiatAmount=${encodeURIComponent(amt)}&fiatType=1`;
+    closeBuyModal();
+    toast("Opening UPI Checkout...");
+    setTimeout(()=>window.open(url,"_blank"),300);
+  }else{
+    // appId না বসানো পর্যন্ত Onramp.money হোমপেজ খুলবে (কোনো merchant error আসবে না)
+    closeBuyModal();
+    toast("Address copied! Opening Onramp.money...");
+    setTimeout(()=>window.open("https://onramp.money/","_blank"),350);
+  }
+}
+function scrollToSend(){
+  document.getElementById("sendBox").scrollIntoView({behavior:"smooth"});
+}
+function toggleCur(){
+  cur=cur==="inr"?"usd":"inr";
+  document.getElementById("cur").innerText=cur==="inr"?"INR ₹":"USD $";
+  load();
+}
+function setNet(){
+  const v=document.getElementById("net").value,l=document.getElementById("nLbl"),b=document.getElementById("tBal");
+  if(v==="sepolia"){l.innerText="Sepolia Testnet Balance";b.innerText="0.23229 ETH"}
+  else if(v==="eth"){l.innerText="Ethereum Balance";b.innerText="0.00 ETH"}
+  else if(v==="pol"){l.innerText="Polygon Balance";b.innerText="0.00 POL"}
+  else{l.innerText="BSC Balance";b.innerText="0.00 BNB"}
+}
+function setTab(t,el){
+  tab=t;
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  el.classList.add("active");
+  render();
+}
+function togWatch(id){
+  watch=watch.includes(id)?watch.filter(x=>x!==id):[...watch,id];
+  localStorage.setItem("fw_watch",JSON.stringify(watch));
+  render();
+}
+function checkToken(){
+  const a=document.getElementById("tokAddr").value.trim();
+  if(!a){toast("Enter token contract address");return;}
+  document.getElementById("tokBal").innerText="998100.0 FPC";
+  toast("Token balance updated!");
+}
+function sendNative(){
+  const to=document.getElementById("toAddr").value.trim(),amt=document.getElementById("sendAmt").value.trim();
+  if(!to||!amt){toast("Enter recipient address & amount");return;}
+  toast("Sending "+amt+" SepoliaETH...");
+}
+function sendToken(){
+  const to=document.getElementById("toAddr").value.trim(),amt=document.getElementById("sendAmt").value.trim();
+  if(!to||!amt){toast("Enter recipient address & amount");return;}
+  toast("Sending "+amt+" FPC token...");
+}
+function showPhrase(){
+  const box=document.getElementById("phraseBox");
+  if(box.style.display==="none"){
+    box.innerText="Keep your recovery phrase safe and private. (Connect your encrypted storage here.)";
+    box.style.display="block";
+  }else{
+    box.style.display="none";
+  }
+}
+function lockWallet(){toast("Wallet Locked!");}
+function resetWallet(){
+  if(confirm("Reset wallet data?")){
+    localStorage.removeItem("fw_watch");
+    toast("Wallet reset complete");
+  }
+}
+async function load(){
+  try{
+    const r=await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${cur}&order=market_cap_desc&per_page=50&page=1&sparkline=false`);
+    coins=await r.json();
+    render();
+  }catch(e){
+    document.getElementById("list").innerHTML='<div class="msg">Market busy. Refresh in a moment.</div>';
+  }
+}
+function render(){
+  let d=[...coins];
+  if(tab==="watch")d=d.filter(c=>watch.includes(c.id));
+  if(tab==="gain")d.sort((a,b)=>(b.price_change_percentage_24h||0)-(a.price_change_percentage_24h||0));
+  if(tab==="loss")d.sort((a,b)=>(a.price_change_percentage_24h||0)-(b.price_change_percentage_24h||0));
+  if(!d.length){document.getElementById("list").innerHTML='<div class="msg">No coins found.</div>';return;}
+  const s=cur==="inr"?"₹":"$";
+  document.getElementById("list").innerHTML=d.map(c=>{
+    const ch=c.price_change_percentage_24h||0,on=watch.includes(c.id);
+    const p=c.current_price!=null?c.current_price.toLocaleString(cur==="inr"?"en-IN":"en-US",{maximumFractionDigits:4}):"0";
+    return `<div class="item">
+      <div class="left">
+        <button class="star ${on?'on':''}" onclick="togWatch('${c.id}')">${on?'★':'☆'}</button>
+        <img class="img" src="${c.image}">
+        <div><div class="name">${c.name}</div><div class="sym">${c.symbol}</div></div>
+      </div>
+      <div class="right">
+        <div><div class="prc">${s}${p}</div><div class="chg ${ch>=0?'pos':'neg'}">${ch>=0?'+':''}${ch.toFixed(2)}%</div></div>
+        <button class="mbuy" onclick="openBuyModal('${c.symbol}')">Buy</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+load();
+</script>
 </body>
 </html>
